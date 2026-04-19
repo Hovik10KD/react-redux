@@ -1,9 +1,9 @@
-import { Counter } from "./counter";
-import { UsersList } from "./users-list";
+import { Counter } from "./components/counter";
+import { UsersList } from "./components/users-list";
 
 function App() {
   return (
-    <div>
+    <div className="app-shell">
       <Counter counterId="counter1" />
       <UsersList />
     </div>
