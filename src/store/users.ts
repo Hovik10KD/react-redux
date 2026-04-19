@@ -1,6 +1,4 @@
-import { createSelector } from "reselect";
-
-import type { AppState } from "./state.ts";
+import { createSelector, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export type UserId = string;
 
@@ -10,7 +8,7 @@ export type User = {
   description: string;
 };
 
-/** Начальные данные (как раньше) — подставляются в store при создании. */
+/** Начальные данные — подставляются в store при создании. */
 export const users: User[] = Array.from({ length: 3000 }, (_, index) => ({
   id: `user-${index}`,
   name: `User ${index}`,
@@ -31,102 +29,61 @@ const initialUsersState: UsersState = {
   selectedUserId: undefined,
 };
 
-export const USERS_STORED = "users/stored" as const;
-export const USERS_REMOVE_SELECTED = "users/removeSelected" as const;
-export const USERS_SELECT = "users/select" as const;
-
-export type UsersStoredAction = {
-  type: typeof USERS_STORED;
-  payload: { users: User[] };
-};
-
-export type UsersRemoveSelectedAction = {
-  type: typeof USERS_REMOVE_SELECTED;
-};
-
-export type UsersSelectAction = {
-  type: typeof USERS_SELECT;
-  payload: { id: UserId };
-};
-
-export type UsersAction =
-  | UsersStoredAction
-  | UsersRemoveSelectedAction
-  | UsersSelectAction;
-
-export const usersActions = {
-  stored: (users: User[]): UsersStoredAction => ({
-    type: USERS_STORED,
-    payload: { users },
-  }),
-  removeSelected: (): UsersRemoveSelectedAction => ({
-    type: USERS_REMOVE_SELECTED,
-  }),
-  select: (payload: { id: UserId }): UsersSelectAction => ({
-    type: USERS_SELECT,
-    payload,
-  }),
-};
-
 /**
- * Редьюсер users: каждое ветвление возвращает новый state (иммутабельность).
+ * `createSlice` для домена users: редьюсеры + actions + селекторы в одном месте.
+ * Секция `selectors` доступна как `usersSlice.selectors` и ожидает корневой state
+ * вида `{ users: UsersState }` (ключ совпадает с `name` по умолчанию).
  */
-export function usersReducer(
-  state: UsersState = initialUsersState,
-  action: UsersAction
-): UsersState {
-  switch (action.type) {
-    case USERS_STORED: {
+export const usersSlice = createSlice({
+  name: "users",
+  initialState: initialUsersState,
+  reducers: {
+    stored(state, action: PayloadAction<{ users: User[] }>) {
       const { users: list } = action.payload;
-      const entities: Record<string, User> = {};
+      state.entities = {};
       for (const u of list) {
-        entities[u.id] = u;
+        state.entities[u.id] = u;
       }
-      return {
-        ...state,
-        entities,
-        ids: list.map((u) => u.id),
-      };
-    }
-    case USERS_REMOVE_SELECTED:
-      return { ...state, selectedUserId: undefined };
-    case USERS_SELECT:
-      return { ...state, selectedUserId: action.payload.id };
-    default:
-      return state;
-  }
-}
+      state.ids = list.map((u) => u.id);
+    },
+    removeSelected(state) {
+      state.selectedUserId = undefined;
+    },
+    select(state, action: PayloadAction<{ id: UserId }>) {
+      state.selectedUserId = action.payload.id;
+    },
+  },
+  selectors: {
+    selectSelectedUserId: (state) => state.selectedUserId,
+    selectUsersEntities: (state) => state.entities,
+    selectUsersIds: (state) => state.ids,
+    /** Мемоизация списка с учётом сортировки (аргумент `sort` — второй параметр селектора). */
+    selectUsersList: createSelector(
+      [
+        (state: UsersState) => state.ids,
+        (state: UsersState) => state.entities,
+        (_state: UsersState, sort: "asc" | "desc") => sort,
+      ],
+      (ids, entities, sort) => {
+        return ids
+          .map((id) => entities[id])
+          .filter((u): u is User => u !== undefined)
+          .sort((a, b) => {
+            if (sort === "asc") {
+              return a.name.localeCompare(b.name);
+            }
+            return b.name.localeCompare(a.name);
+          });
+      }
+    ),
+  },
+});
 
-// --- Селекторы: базовые — простые функции от AppState ---
+export const usersReducer = usersSlice.reducer;
 
-export const selectSelectedUserId = (state: AppState) =>
-  state.users.selectedUserId;
+/** Те же имена, что раньше — для `dispatch` из компонентов. */
+export const usersActions = usersSlice.actions;
 
-export const selectUsersEntities = (state: AppState) =>
-  state.users.entities;
-
-export const selectUsersIds = (state: AppState) => state.users.ids;
-
-/**
- * Мемоизированный селектор (reselect): результат пересчитывается только если
- * изменились входные селекторы (ids, entities, sort). Это как `createSelector`
- * внутри Redux Toolkit.
- */
-export const selectUsersList = createSelector(
-  [
-    selectUsersIds,
-    selectUsersEntities,
-    (_state: AppState, sort: "asc" | "desc") => sort,
-  ],
-  (ids, entities, sort) => {
-    return ids
-      .map((id) => entities[id])
-      .filter((u): u is User => u !== undefined)
-      .sort((a, b) => {
-        if (sort === "asc") {
-          return a.name.localeCompare(b.name);
-        }
-        return b.name.localeCompare(a.name);
-      });
-  }
-);
+export const selectSelectedUserId = usersSlice.selectors.selectSelectedUserId;
+export const selectUsersEntities = usersSlice.selectors.selectUsersEntities;
+export const selectUsersList = usersSlice.selectors.selectUsersList;
