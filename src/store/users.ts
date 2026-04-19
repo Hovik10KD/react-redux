@@ -1,4 +1,4 @@
-import { createSelector } from "reselect";
+import { createAction, createReducer, createSelector } from "@reduxjs/toolkit";
 
 import type { AppState } from "./state.ts";
 
@@ -31,71 +31,44 @@ const initialUsersState: UsersState = {
   selectedUserId: undefined,
 };
 
-export const USERS_STORED = "users/stored" as const;
-export const USERS_REMOVE_SELECTED = "users/removeSelected" as const;
-export const USERS_SELECT = "users/select" as const;
-
-export type UsersStoredAction = {
-  type: typeof USERS_STORED;
-  payload: { users: User[] };
-};
-
-export type UsersRemoveSelectedAction = {
-  type: typeof USERS_REMOVE_SELECTED;
-};
-
-export type UsersSelectAction = {
-  type: typeof USERS_SELECT;
-  payload: { id: UserId };
-};
+const stored = createAction<{ users: User[] }>("users/stored");
+const removeSelected = createAction("users/removeSelected");
+const select = createAction<{ id: UserId }>("users/select");
 
 export type UsersAction =
-  | UsersStoredAction
-  | UsersRemoveSelectedAction
-  | UsersSelectAction;
+  | ReturnType<typeof stored>
+  | ReturnType<typeof removeSelected>
+  | ReturnType<typeof select>;
 
+/**
+ * Объект с теми же именами, что раньше — удобно диспатчить из компонентов.
+ */
 export const usersActions = {
-  stored: (users: User[]): UsersStoredAction => ({
-    type: USERS_STORED,
-    payload: { users },
-  }),
-  removeSelected: (): UsersRemoveSelectedAction => ({
-    type: USERS_REMOVE_SELECTED,
-  }),
-  select: (payload: { id: UserId }): UsersSelectAction => ({
-    type: USERS_SELECT,
-    payload,
-  }),
+  stored: (list: User[]) => stored({ users: list }),
+  removeSelected,
+  select,
 };
 
 /**
- * Редьюсер users: каждое ветвление возвращает новый state (иммутабельность).
+ * `createReducer` + Immer: для `stored` можно присвоить `entities` и `ids`
+ * напрямую, без ручного spread копирования всего state.
  */
-export function usersReducer(
-  state: UsersState = initialUsersState,
-  action: UsersAction
-): UsersState {
-  switch (action.type) {
-    case USERS_STORED: {
-      const { users: list } = action.payload;
-      const entities: Record<string, User> = {};
-      for (const u of list) {
-        entities[u.id] = u;
-      }
-      return {
-        ...state,
-        entities,
-        ids: list.map((u) => u.id),
-      };
+export const usersReducer = createReducer(initialUsersState, (builder) => {
+  builder.addCase(stored, (state, action) => {
+    const { users: list } = action.payload;
+    state.entities = {};
+    for (const u of list) {
+      state.entities[u.id] = u;
     }
-    case USERS_REMOVE_SELECTED:
-      return { ...state, selectedUserId: undefined };
-    case USERS_SELECT:
-      return { ...state, selectedUserId: action.payload.id };
-    default:
-      return state;
-  }
-}
+    state.ids = list.map((u) => u.id);
+  });
+  builder.addCase(removeSelected, (state) => {
+    state.selectedUserId = undefined;
+  });
+  builder.addCase(select, (state, action) => {
+    state.selectedUserId = action.payload.id;
+  });
+});
 
 // --- Селекторы: базовые — простые функции от AppState ---
 
@@ -108,9 +81,8 @@ export const selectUsersEntities = (state: AppState) =>
 export const selectUsersIds = (state: AppState) => state.users.ids;
 
 /**
- * Мемоизированный селектор (reselect): результат пересчитывается только если
- * изменились входные селекторы (ids, entities, sort). Это как `createSelector`
- * внутри Redux Toolkit.
+ * `createSelector` входит в Redux Toolkit (на базе reselect): мемоизация
+ * производных данных от state.
  */
 export const selectUsersList = createSelector(
   [

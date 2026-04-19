@@ -1,3 +1,5 @@
+import { createAction, createReducer } from "@reduxjs/toolkit";
+
 import type { AppState } from "./state.ts";
 
 export type CounterId = string;
@@ -7,72 +9,48 @@ type CounterState = { counter: number };
 /** Состояние: словарь счётчиков по id (каждый счётчик — отдельный объект в state). */
 export type CountersState = Record<CounterId, CounterState | undefined>;
 
-const initialCounterState = (): CounterState => ({ counter: 0 });
+/**
+ * `createAction` из Redux Toolkit создаёт типизированный action creator
+ * и строковый `type` в одном месте.
+ */
+export const incrementAction = createAction<{ counterId: CounterId }>(
+  "counters/increment"
+);
+export const decrementAction = createAction<{ counterId: CounterId }>(
+  "counters/decrement"
+);
 
-// --- Типы действий (строковые константы — договорённость Redux) ---
-
-export const COUNTERS_INCREMENT = "counters/increment" as const;
-export const COUNTERS_DECREMENT = "counters/decrement" as const;
-
-// --- Объекты действий (action creators): чистые функции, возвращающие action ---
-
-/** Action — обычный JS-объект с полем `type` и опционально `payload`. */
-export type IncrementAction = {
-  type: typeof COUNTERS_INCREMENT;
-  payload: { counterId: CounterId };
-};
-
-export type DecrementAction = {
-  type: typeof COUNTERS_DECREMENT;
-  payload: { counterId: CounterId };
-};
-
-export type CountersAction = IncrementAction | DecrementAction;
-
-export function incrementAction(payload: {
-  counterId: CounterId;
-}): IncrementAction {
-  return { type: COUNTERS_INCREMENT, payload };
-}
-
-export function decrementAction(payload: {
-  counterId: CounterId;
-}): DecrementAction {
-  return { type: COUNTERS_DECREMENT, payload };
-}
+export type CountersAction =
+  | ReturnType<typeof incrementAction>
+  | ReturnType<typeof decrementAction>;
 
 const initialCountersState: CountersState = {};
 
 /**
- * Редьюсер — чистая функция (state, action) => newState.
- * В отличие от Redux Toolkit + Immer, здесь нельзя мутировать state:
- * всегда возвращаем новый объект/копии вложенных данных.
+ * `createReducer` принимает начальное состояние и callback с `builder`.
+ * Внутри колбэков Redux Toolkit по умолчанию использует **Immer**: можно
+ * писать «мутации» (`state[x].counter++`), а на выходе получится
+ * иммутабельное обновление.
  */
-export function countersReducer(
-  state: CountersState = initialCountersState,
-  action: CountersAction
-): CountersState {
-  switch (action.type) {
-    case COUNTERS_INCREMENT: {
+export const countersReducer = createReducer(
+  initialCountersState,
+  (builder) => {
+    builder.addCase(incrementAction, (state, action) => {
       const { counterId } = action.payload;
-      const prev = state[counterId] ?? initialCounterState();
-      return {
-        ...state,
-        [counterId]: { counter: prev.counter + 1 },
-      };
-    }
-    case COUNTERS_DECREMENT: {
+      if (!state[counterId]) {
+        state[counterId] = { counter: 0 };
+      }
+      state[counterId]!.counter += 1;
+    });
+    builder.addCase(decrementAction, (state, action) => {
       const { counterId } = action.payload;
-      const prev = state[counterId] ?? initialCounterState();
-      return {
-        ...state,
-        [counterId]: { counter: prev.counter - 1 },
-      };
-    }
-    default:
-      return state;
+      if (!state[counterId]) {
+        state[counterId] = { counter: 0 };
+      }
+      state[counterId]!.counter -= 1;
+    });
   }
-}
+);
 
 /** Селектор: функция, которая достаёт кусок state для компонента. */
 export const selectCounter = (state: AppState, counterId: CounterId) =>
