@@ -12,22 +12,18 @@ export type User = {
   description: string;
 };
 
-export const users: User[] = Array.from({ length: 3000 }, (_, index) => ({
-  id: `user-${index}`,
-  name: `User ${index}`,
-  description: `Description for user ${index}`,
-}));
-
 type UsersState = {
   entities: Record<string, User>;
   ids: UserId[];
   selectedUserId: string | undefined;
+  fetchUsersStatus: "idle" | "pending" | "success" | "failed";
 };
 
 const initialUsersState: UsersState = {
   entities: {},
   ids: [],
   selectedUserId: undefined,
+  fetchUsersStatus: "idle",
 };
 
 export const usersSlice = createSlice({
@@ -37,6 +33,8 @@ export const usersSlice = createSlice({
     selectSelectedUser: (state) => state.selectedUserId,
     selectUsersEntities: (state) => state.entities,
     selectUsersIds: (state) => state.ids,
+    selectIsFetchUsersPending: (state) => state.fetchUsersStatus === "pending",
+    selectIsFetchUsersIdle: (state) => state.fetchUsersStatus === "idle",
     // RESELECT
     selectUsersList: createSelector(
       [
@@ -58,7 +56,13 @@ export const usersSlice = createSlice({
     ),
   },
   reducers: {
-    stored: (state, action: PayloadAction<{ users: User[] }>) => {
+    fetchUsersPending: (state) => {
+      state.fetchUsersStatus = "pending";
+    },
+    fetchUsersFailed: (state) => {
+      state.fetchUsersStatus = "failed";
+    },
+    fetchUsersSuccess: (state, action: PayloadAction<{ users: User[] }>) => {
       const { users } = action.payload;
 
       state.entities = users.reduce(
@@ -66,6 +70,8 @@ export const usersSlice = createSlice({
         {}
       );
       state.ids = users.map((user) => user.id);
+
+      state.fetchUsersStatus = "success";
     },
     removeSelected: (state) => {
       state.selectedUserId = undefined;

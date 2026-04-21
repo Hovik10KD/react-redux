@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 
 import { usersSlice, type User } from "./store/users";
-import { useAppSelector } from "./store";
-import { api } from "./shared/api";
+import { useAppDispatch, useAppSelector, useAppStore } from "./store";
+import { fetchUsers } from "./model/fetch-users";
 
 export function UsersList() {
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const isPending = useAppSelector(
+    usersSlice.selectors.selectIsFetchUsersPending
+  );
+
   const [sortType, setSortType] = useState<"asc" | "desc">("asc");
 
   useEffect(() => {
-    api.getUsers().then((res) => {
-      console.log(res);
-    });
-  }, []);
+    dispatch(fetchUsers());
+  }, [dispatch, store]);
 
   const selectedUserId = useAppSelector(
     usersSlice.selectors.selectSelectedUser
@@ -24,12 +28,16 @@ export function UsersList() {
   );
 
   const handleUserClick = (user: User) => {
-    usersSlice.actions.select({ id: user.id });
+    dispatch(usersSlice.actions.select({ id: user.id }));
   };
 
   const handleBackButtonClick = () => {
-    usersSlice.actions.removeSelected();
+    dispatch(usersSlice.actions.removeSelected());
   };
+
+  if (isPending) {
+    return <h1>Loading...</h1>;
+  }
 
   if (selectedUserId) {
     return (
