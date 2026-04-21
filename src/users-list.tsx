@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { usersSlice, type User } from "./store/users";
 import { useAppSelector } from "./store";
+import { api } from "./shared/api";
 
 export function UsersList() {
   const [sortType, setSortType] = useState<"asc" | "desc">("asc");
+
+  useEffect(() => {
+    api.getUsers().then((res) => {
+      console.log(res);
+    });
+  }, []);
 
   const selectedUserId = useAppSelector(
     usersSlice.selectors.selectSelectedUser
