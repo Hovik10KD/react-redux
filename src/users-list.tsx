@@ -1,53 +1,27 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { usersSlice, type User } from "./store/users";
-import { useAppDispatch, useAppSelector, useAppStore } from "./store";
-import { fetchUsers } from "./model/fetch-users";
+import { usersSlice, type User } from "./app/store/users";
+import { useAppSelector } from "./shared/redux";
 
 export function UsersList() {
-  const dispatch = useAppDispatch();
-  const store = useAppStore();
+  const navigate = useNavigate();
   const isPending = useAppSelector(
     usersSlice.selectors.selectIsFetchUsersPending
   );
 
   const [sortType, setSortType] = useState<"asc" | "desc">("asc");
 
-  useEffect(() => {
-    dispatch(fetchUsers());
-  }, [dispatch, store]);
-
-  const selectedUserId = useAppSelector(
-    usersSlice.selectors.selectSelectedUser
-  );
-  const usersEntities = useAppSelector(
-    usersSlice.selectors.selectUsersEntities
-  );
   const sortedUsers = useAppSelector((state) =>
     usersSlice.selectors.selectUsersList(state, sortType)
   );
 
   const handleUserClick = (user: User) => {
-    dispatch(usersSlice.actions.select({ id: user.id }));
-  };
-
-  const handleBackButtonClick = () => {
-    dispatch(usersSlice.actions.removeSelected());
+    navigate(user.id, { relative: "path" });
   };
 
   if (isPending) {
     return <h1>Loading...</h1>;
-  }
-
-  if (selectedUserId) {
-    return (
-      <div>
-        <button onClick={handleBackButtonClick}>Back</button>
-        <h1>Name: {usersEntities[selectedUserId].name}</h1>
-        <h2>ID: {usersEntities[selectedUserId].id}</h2>
-        <h2>Description: {usersEntities[selectedUserId].description}</h2>
-      </div>
-    );
   }
 
   return (

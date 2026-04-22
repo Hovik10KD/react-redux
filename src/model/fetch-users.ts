@@ -1,12 +1,12 @@
-import type { AppThunk } from "../store";
-import { usersSlice } from "../store/users";
+import type { AppThunk } from "../shared/redux";
+import { usersSlice } from "../app/store/users";
 
 export const fetchUsers =
-  (): AppThunk =>
+  (refetch?: boolean): AppThunk =>
   (dispatch, getState, { api }) => {
     const isIdle = usersSlice.selectors.selectIsFetchUsersIdle(getState());
 
-    if (!isIdle) {
+    if (!isIdle && !refetch) {
       return;
     }
 

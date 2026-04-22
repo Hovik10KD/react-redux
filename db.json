@@ -1,8 +1,15 @@
 {
   "users": [
-    { "id": "user-1", "name": "User 1", "description": "User 1 description" },
-    { "id": "user-2", "name": "User 2", "description": "User 2 description" },
-    { "id": "user-3", "name": "User 3", "description": "User 3 description" },
-    { "id": "user-4", "name": "User 4", "description": "User 4 description" }
-  ]
+    {
+      "id": "user-1",
+      "name": "User 1",
+      "description": "User 1 description"
+    },
+    {
+      "id": "user-3",
+      "name": "User 3",
+      "description": "User 3 description"
+    }
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }

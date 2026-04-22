@@ -1,13 +1,11 @@
 import { Counter } from "./counter";
-import { UsersList } from "./users-list";
 
-function App() {
+export const Counters = () => {
   return (
     <div>
       <Counter counterId="counter1" />
-      <UsersList />
+      <hr />
+      <Counter counterId="counter1" />
     </div>
   );
-}
-
-export default App;
+};

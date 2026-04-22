@@ -4,8 +4,8 @@ import {
   incrementAction,
   selectCounter,
   type CounterId,
-} from "./store/counters.ts";
-import { useAppDispatch, useAppSelector } from "./store/index.ts";
+} from "./app/store/counters.ts";
+import { useAppDispatch, useAppSelector } from "./shared/redux.ts";
 
 export function Counter({ counterId }: { counterId: CounterId }) {
   const dispatch = useAppDispatch();

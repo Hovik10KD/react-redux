@@ -1,21 +1,11 @@
 import {
-  configureStore,
   createSelector,
   type ThunkAction,
   type UnknownAction,
 } from "@reduxjs/toolkit";
+import type { store } from "../app/store";
+import { extraArgument } from "../app/extra-arguments";
 import { useDispatch, useSelector, useStore } from "react-redux";
-import { usersSlice } from "./users";
-import { countersReducer } from "./counters";
-import { api } from "../shared/api";
-
-const extraArgument = { api };
-
-export const store = configureStore({
-  reducer: { counters: countersReducer, [usersSlice.name]: usersSlice.reducer },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({ thunk: { extraArgument } }),
-});
 
 export type AppState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

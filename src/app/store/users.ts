@@ -15,26 +15,33 @@ export type User = {
 type UsersState = {
   entities: Record<string, User>;
   ids: UserId[];
-  selectedUserId: string | undefined;
   fetchUsersStatus: "idle" | "pending" | "success" | "failed";
+  fetchUserStatus: "idle" | "pending" | "success" | "failed";
+  deleteUserStatus: "idle" | "pending" | "success" | "failed";
 };
 
 const initialUsersState: UsersState = {
   entities: {},
   ids: [],
-  selectedUserId: undefined,
   fetchUsersStatus: "idle",
+  fetchUserStatus: "idle",
+  deleteUserStatus: "idle",
 };
 
 export const usersSlice = createSlice({
   name: "users",
   initialState: initialUsersState,
   selectors: {
-    selectSelectedUser: (state) => state.selectedUserId,
     selectUsersEntities: (state) => state.entities,
     selectUsersIds: (state) => state.ids,
     selectIsFetchUsersPending: (state) => state.fetchUsersStatus === "pending",
     selectIsFetchUsersIdle: (state) => state.fetchUsersStatus === "idle",
+    selectIsFetchUserPending: (state) => state.fetchUserStatus === "pending",
+    selectIsFetchUserIdle: (state) => state.fetchUserStatus === "idle",
+    selectUserById: (state, userId: string) => state.entities[userId],
+    selectIsDeletingUserPending: (state) =>
+      state.deleteUserStatus === "pending",
+    selectIsDeletingUserIdle: (state) => state.deleteUserStatus === "idle",
     // RESELECT
     selectUsersList: createSelector(
       [
@@ -73,13 +80,36 @@ export const usersSlice = createSlice({
 
       state.fetchUsersStatus = "success";
     },
-    removeSelected: (state) => {
-      state.selectedUserId = undefined;
+    fetchUserPending: (state) => {
+      state.fetchUserStatus = "pending";
     },
-    select: (state, action: PayloadAction<{ id: UserId }>) => {
-      const { id } = action.payload;
+    fetchUserFailed: (state) => {
+      state.fetchUserStatus = "failed";
+    },
+    fetchUserSuccess: (state, action: PayloadAction<{ users: User[] }>) => {
+      const { users } = action.payload;
 
-      state.selectedUserId = id;
+      state.entities = users.reduce(
+        (acc, curr) => ({ ...acc, [curr.id]: curr }),
+        {}
+      );
+      state.ids = users.map((user) => user.id);
+
+      state.fetchUserStatus = "success";
+    },
+    deleteUserPending: (state) => {
+      state.deleteUserStatus = "pending";
+    },
+    deleteUserFailed: (state) => {
+      state.deleteUserStatus = "failed";
+    },
+    deleteUserSuccess: (state, action: PayloadAction<{ userId: string }>) => {
+      const { userId } = action.payload;
+
+      delete state.entities[userId];
+      state.ids = state.ids.filter((id) => id !== userId);
+
+      state.deleteUserStatus = "success";
     },
   },
 });
