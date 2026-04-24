@@ -3,8 +3,8 @@ import { UsersList } from "./users-list";
 import { Counters } from "./counters";
 import { UserInfo } from "./user-info";
 import { store } from "./app/store";
-import { fetchUser } from "./model/fetch-ueser";
 import { fetchUsers } from "./model/fetch-users";
+import { usersSlice } from "./app/store/users";
 
 const loadStore = () =>
   new Promise((resolve) => {
@@ -33,7 +33,7 @@ export const router = createBrowserRouter([
         element: <UsersList />,
         loader: () => {
           loadStore().then(() => {
-            store.dispatch(fetchUsers());
+            store.dispatch(fetchUsers({refetch: true}));
           });
 
           return null;
@@ -45,7 +45,11 @@ export const router = createBrowserRouter([
         element: <UserInfo />,
         loader: ({ params }) => {
           loadStore().then(() => {
-            store.dispatch(fetchUser(params.id));
+            store.dispatch(
+              usersSlice.actions.fetchUser({
+                userId: params.id,
+              })
+            );
           });
 
           return null;

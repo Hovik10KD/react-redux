@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./shared/redux";
 import { usersSlice } from "./app/store/users";
-import { deleteUser } from "./model/delete-user";
 
 export const UserInfo = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,7 +23,7 @@ export const UserInfo = () => {
   };
 
   const handleDeleteButtonClick = () => {
-    dispatch(deleteUser(id));
+    dispatch(usersSlice.actions.deleteUser({ userId: id }));
   };
 
   if (isPending || !user) {

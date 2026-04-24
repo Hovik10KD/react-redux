@@ -1,8 +1,7 @@
-import {
-  createSelector,
-  createSlice,
-  type PayloadAction,
-} from "@reduxjs/toolkit";
+import { createSelector } from "@reduxjs/toolkit";
+import { fetchUsers } from "../../model/fetch-users";
+import type { ExtraArgument } from "../extra-arguments";
+import { createSlice } from "../../shared/redux";
 
 export type UserId = string;
 
@@ -62,54 +61,80 @@ export const usersSlice = createSlice({
       }
     ),
   },
-  reducers: {
-    fetchUsersPending: (state) => {
+  reducers: (creator) => ({
+    fetchUser: creator.asyncThunk<
+      User,
+      { userId: string },
+      { extra: ExtraArgument }
+    >(
+      (params, thunkApi) => {
+        return thunkApi.extra.api.getUser(params.userId);
+      },
+      {
+        pending: (state) => {
+          state.fetchUserStatus = "pending";
+        },
+        fulfilled: (state, action) => {
+          const user = action.payload;
+
+          state.entities = [user].reduce(
+            (acc, curr) => ({ ...acc, [curr.id]: curr }),
+            {}
+          );
+          state.ids = [user].map((user) => user.id);
+
+          state.fetchUserStatus = "success";
+        },
+        rejected: (state) => {
+          state.fetchUserStatus = "failed";
+        },
+      }
+    ),
+    deleteUser: creator.asyncThunk<
+      string,
+      { userId: string },
+      { extra: ExtraArgument }
+    >(
+      async ({ userId }, thunkApi) => {
+        await thunkApi.extra.api.deleteUser(userId);
+        thunkApi.extra.router.navigate("/users");
+
+        return userId;
+      },
+      {
+        pending: (state) => {
+          state.deleteUserStatus = "pending";
+        },
+        fulfilled: (state, action) => {
+          const userId = action.payload;
+
+          delete state.entities[userId];
+          state.ids = state.ids.filter((id) => id !== userId);
+
+          state.deleteUserStatus = "success";
+        },
+        rejected: (state) => {
+          state.deleteUserStatus = "failed";
+        },
+      }
+    ),
+  }),
+  extraReducers: (builder) => {
+    builder.addCase(fetchUsers.pending, (state) => {
       state.fetchUsersStatus = "pending";
-    },
-    fetchUsersFailed: (state) => {
-      state.fetchUsersStatus = "failed";
-    },
-    fetchUsersSuccess: (state, action: PayloadAction<{ users: User[] }>) => {
-      const { users } = action.payload;
-
-      state.entities = users.reduce(
-        (acc, curr) => ({ ...acc, [curr.id]: curr }),
-        {}
-      );
-      state.ids = users.map((user) => user.id);
-
+    });
+    builder.addCase(fetchUsers.fulfilled, (state, action) => {
       state.fetchUsersStatus = "success";
-    },
-    fetchUserPending: (state) => {
-      state.fetchUserStatus = "pending";
-    },
-    fetchUserFailed: (state) => {
-      state.fetchUserStatus = "failed";
-    },
-    fetchUserSuccess: (state, action: PayloadAction<{ users: User[] }>) => {
-      const { users } = action.payload;
+      const users = action.payload;
 
       state.entities = users.reduce(
         (acc, curr) => ({ ...acc, [curr.id]: curr }),
         {}
       );
       state.ids = users.map((user) => user.id);
-
-      state.fetchUserStatus = "success";
-    },
-    deleteUserPending: (state) => {
-      state.deleteUserStatus = "pending";
-    },
-    deleteUserFailed: (state) => {
-      state.deleteUserStatus = "failed";
-    },
-    deleteUserSuccess: (state, action: PayloadAction<{ userId: string }>) => {
-      const { userId } = action.payload;
-
-      delete state.entities[userId];
-      state.ids = state.ids.filter((id) => id !== userId);
-
-      state.deleteUserStatus = "success";
-    },
+    });
+    builder.addCase(fetchUsers.rejected, (state) => {
+      state.fetchUsersStatus = "failed";
+    });
   },
 });

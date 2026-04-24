@@ -1,5 +1,5 @@
 import { createAction, createReducer } from "@reduxjs/toolkit";
-import type { AppState } from ".";
+import type { AppState } from "../../shared/redux";
 
 type CounterState = { counter: number };
 type CountersState = Record<CounterId, CounterState | undefined>;

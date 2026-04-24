@@ -1,11 +1,6 @@
 {
   "users": [
     {
-      "id": "user-1",
-      "name": "User 1",
-      "description": "User 1 description"
-    },
-    {
       "id": "user-3",
       "name": "User 3",
       "description": "User 3 description"

@@ -1,4 +1,7 @@
 import {
+  asyncThunkCreator,
+  buildCreateSlice,
+  createAsyncThunk,
   createSelector,
   type ThunkAction,
   type UnknownAction,
@@ -21,3 +24,11 @@ export const useAppSelector = useSelector.withTypes<AppState>();
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppStore = useStore.withTypes<Store>();
 export const createAppSelector = createSelector.withTypes<AppState>();
+export const createAppAsyncThunk = createAsyncThunk.withTypes<{
+  state: AppState;
+  dispatch: AppDispatch;
+  extra: typeof extraArgument;
+}>();
+export const createSlice = buildCreateSlice({
+  creators: { asyncThunk: asyncThunkCreator },
+});
